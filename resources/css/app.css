@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.jsx';
+
+/*
+ | Thin rounded scrollbars for marketing + portal (incl. dark sidebar).
+ | Kept unlayered so they beat UA scrollbar styles (layered @base loses).
+ | Semi-transparent slate thumb reads on sand and navy surfaces.
+ */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+    }
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.4);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.65);
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+@theme {
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Fraunces', ui-serif, Georgia, serif;
+
+    --color-brand-midnight: #070c18;
+    --color-brand-navy: #0b132b;
+    --color-brand-navy-card: #111e3e;
+    --color-brand-navy-border: #1e2f57;
+    --color-brand-azure: #0284c7;
+    --color-brand-azure-hover: #0369a1;
+    --color-brand-cyan: #00d4fe;
+    --color-brand-cyan-glow: rgba(0, 212, 254, 0.35);
+    --color-star-gold: #f59e0b;
+    --color-star-gold-hover: #d97706;
+
+    --color-ink: #0f172a;
+    --color-ink-muted: #64748b;
+    --color-sand: #f4f7fb;
+    --color-surface: #ffffff;
+    --color-line: #e2e8f0;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        color: var(--color-ink);
+        background-color: var(--color-sand);
+        background-image:
+            radial-gradient(900px circle at 8% -10%, rgba(2, 132, 199, 0.09), transparent 55%),
+            radial-gradient(700px circle at 92% 8%, rgba(245, 158, 11, 0.07), transparent 45%),
+            radial-gradient(800px circle at 70% 100%, rgba(0, 212, 254, 0.05), transparent 50%);
+        min-height: 100vh;
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::selection {
+        background-color: rgba(2, 132, 199, 0.18);
+        color: #0f172a;
+    }
+
+    :focus-visible {
+        outline: 2px solid rgba(2, 132, 199, 0.55);
+        outline-offset: 2px;
+    }
+
+    /*
+     | Native OS chevrons ignore padding and sit flush on the border. Replace
+     | them with a background caret inset from the edge so every select matches.
+     */
+    select:not([multiple]):not([size]) {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        background-color: #fff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+        background-position: right 1.5rem center !important;
+        background-repeat: no-repeat !important;
+        background-size: 1.15rem 1.15rem !important;
+        padding-right: 3rem !important;
+    }
+}
+
+@layer utilities {
+    .font-display {
+        font-family: var(--font-display);
+    }
+
+    .surface-grid {
+        background-image:
+            linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+        background-size: 28px 28px;
+    }
+
+    .auth-mesh {
+        background-image:
+            radial-gradient(ellipse 80% 60% at 20% 20%, rgba(0, 212, 254, 0.18), transparent 55%),
+            radial-gradient(ellipse 70% 50% at 85% 15%, rgba(245, 158, 11, 0.14), transparent 50%),
+            radial-gradient(ellipse 60% 50% at 50% 100%, rgba(2, 132, 199, 0.2), transparent 55%),
+            linear-gradient(160deg, #070c18 0%, #0b132b 45%, #111e3e 100%);
+    }
+
+    /* Contained portal content canvas — lifts pages off flat sand */
+    .portal-surface {
+        border-radius: 1.5rem;
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.4) 100%),
+            linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+        background-size: auto, 28px 28px, 28px 28px;
+        box-shadow:
+            0 1px 2px rgba(15, 23, 42, 0.03),
+            0 24px 48px -36px rgba(15, 23, 42, 0.18);
+    }
+
+    .portal-panel {
+        isolation: isolate;
+    }
+
+    .portal-list-row {
+        transition:
+            border-color 180ms ease,
+            box-shadow 180ms ease,
+            transform 180ms ease;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .fade-in {
+            animation: fade-in 420ms ease-out both;
+        }
+
+        .portal-list-row:hover {
+            transform: translateY(-1px);
+        }
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
