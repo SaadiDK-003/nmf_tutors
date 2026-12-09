@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateHomeHeroBannerRequest extends FormRequest
@@ -18,8 +19,8 @@ class UpdateHomeHeroBannerRequest extends FormRequest
     {
         return [
             'alt' => ['required', 'string', 'max:255'],
-            'desktop_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
-            'mobile_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
+            'desktop_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:'.UploadLimits::cmsImageMaxKb()],
+            'mobile_image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:'.UploadLimits::cmsImageMaxKb()],
         ];
     }
 }

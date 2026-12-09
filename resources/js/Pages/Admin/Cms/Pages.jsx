@@ -1,6 +1,7 @@
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../../Layouts/AppLayout';
+import RichTextField from '../../../Components/RichTextField';
 import {
     Badge,
     EmptyState,
@@ -14,6 +15,11 @@ import {
     inputClass,
     secondaryButtonClass,
 } from '../../../Components/ui';
+import {
+    initialSlugManualLock,
+    onSlugInputManualLock,
+    onTitleBlurAutoSlug,
+} from '../../../lib/autoSlugFields';
 import { confirmDialog } from '../../../lib/confirmDialog';
 import { focusFirstFieldError } from '../../../lib/focusFirstFieldError';
 
@@ -101,10 +107,25 @@ export default function Pages({ pages = [] }) {
                             return (
                                 <>
                                     <Field label="Title" error={errors.title}>
-                                        <input className={inputClass} name="title" defaultValue={values.title} key={`title-${values.id || 'new'}`} required />
+                                        <input
+                                            className={inputClass}
+                                            name="title"
+                                            defaultValue={values.title}
+                                            key={`title-${values.id || 'new'}`}
+                                            onBlur={onTitleBlurAutoSlug}
+                                            required
+                                        />
                                     </Field>
                                     <Field label="Slug" error={errors.slug}>
-                                        <input className={inputClass} name="slug" defaultValue={values.slug} key={`slug-${values.id || 'new'}`} required />
+                                        <input
+                                            className={inputClass}
+                                            name="slug"
+                                            defaultValue={values.slug}
+                                            key={`slug-${values.id || 'new'}`}
+                                            data-manual={initialSlugManualLock(values.slug)}
+                                            onInput={onSlugInputManualLock}
+                                            required
+                                        />
                                     </Field>
                                     <Field label="Nav label" error={errors.nav_label}>
                                         <input className={inputClass} name="nav_label" defaultValue={values.nav_label || ''} key={`nav-${values.id || 'new'}`} />
@@ -112,9 +133,13 @@ export default function Pages({ pages = [] }) {
                                     <Field label="Excerpt" error={errors.excerpt}>
                                         <textarea className={inputClass} name="excerpt" rows={2} defaultValue={values.excerpt || ''} key={`ex-${values.id || 'new'}`} />
                                     </Field>
-                                    <Field label="Body (HTML allowed)" error={errors.body}>
-                                        <textarea className={inputClass} name="body" rows={8} defaultValue={values.body || ''} key={`body-${values.id || 'new'}`} />
-                                    </Field>
+                                    <RichTextField
+                                        name="body"
+                                        label="Body"
+                                        error={errors.body}
+                                        defaultValue={values.body || ''}
+                                        key={`body-${values.id || 'new'}`}
+                                    />
                                     <div className="grid gap-4 @md:grid-cols-2">
                                         <Field label="Meta title" error={errors.meta_title}>
                                             <input className={inputClass} name="meta_title" defaultValue={values.meta_title || ''} key={`mt-${values.id || 'new'}`} />

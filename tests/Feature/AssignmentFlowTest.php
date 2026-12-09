@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\ClassSession;
 use App\Models\Course;
 use App\Models\User;
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -447,5 +448,35 @@ class AssignmentFlowTest extends TestCase
             ->assertSessionHasErrors('course_id');
 
         $this->assertDatabaseCount('assignments', 0);
+    }
+
+    public function test_oversized_submission_file_shows_friendly_size_message(): void
+    {
+        Storage::fake('public');
+
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $course = Course::query()->create([
+            'title' => 'Friendly Upload Errors',
+            'teacher_id' => $teacher->id,
+        ]);
+        $course->students()->attach($student->id);
+
+        $assignment = Assignment::factory()->create([
+            'teacher_id' => $teacher->id,
+            'course_id' => $course->id,
+            'status' => 'published',
+            'due_at' => now()->addDay(),
+        ]);
+
+        $this->actingAs($student)
+            ->from('/assignments/'.$assignment->id)
+            ->post('/assignments/'.$assignment->id.'/submit', [
+                'file' => UploadedFile::fake()->create('huge-work.pdf', UploadLimits::documentMaxKb() + 1024, 'application/pdf'),
+            ])
+            ->assertRedirect('/assignments/'.$assignment->id)
+            ->assertSessionHasErrors([
+                'file' => 'This file is too large. Please choose a file smaller than '.UploadLimits::formatKilobytes(UploadLimits::documentMaxKb()).'.',
+            ]);
     }
 }

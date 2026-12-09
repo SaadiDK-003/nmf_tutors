@@ -33,10 +33,14 @@ class AssistantArticleController extends Controller
                     'sort_order' => $article->sort_order,
                     'updated_at' => $article->updated_at?->toIso8601String(),
                 ]),
-            'audiences' => collect(AssistantAudience::cases())->map(fn (AssistantAudience $audience) => [
-                'value' => $audience->value,
-                'label' => $audience->label(),
-            ])->values()->all(),
+            'audiences' => collect(AssistantAudience::portalValues())
+                ->map(fn (string $value) => AssistantAudience::from($value))
+                ->map(fn (AssistantAudience $audience) => [
+                    'value' => $audience->value,
+                    'label' => $audience->label(),
+                ])
+                ->values()
+                ->all(),
         ]);
     }
 

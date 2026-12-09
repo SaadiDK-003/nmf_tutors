@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CustomFieldService;
 use App\Services\RegistrationCatalogService;
 use App\Services\RegistrationFormService;
+use App\Support\UploadLimits;
 use App\Support\ValidatesTeacherAvailability;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -82,8 +83,8 @@ class UpdateUserRequest extends FormRequest
                 'hourly_rate_pkr' => ['nullable', 'required_if:payment_arrangement,per_hour', 'integer', 'min:1', 'max:1000000'],
                 'monthly_rate_8h_pkr' => ['nullable', 'integer', 'min:1', 'max:10000000'],
                 'monthly_rate_12h_pkr' => ['nullable', 'integer', 'min:1', 'max:10000000'],
-                'cv' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
-                'profile_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+                'cv' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:'.UploadLimits::documentMaxKb()],
+                'profile_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.UploadLimits::imageMaxKb()],
             ];
         }
 

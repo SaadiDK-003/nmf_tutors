@@ -102,7 +102,7 @@ class SessionProgressTest extends TestCase
                 ->where('sessions.0.attendances_count', 2));
     }
 
-    public function test_teacher_can_save_lesson_progress_and_attendance(): void
+    public function test_teacher_can_save_lesson_progress_but_not_attendance(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
@@ -128,7 +128,9 @@ class SessionProgressTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Progress/Show', false)
-                ->has('students', 1));
+                ->has('students', 1)
+                ->where('canManage', true)
+                ->where('canEditAttendance', false));
 
         $this->actingAs($teacher)
             ->put('/progress/'.$session->id, [
@@ -155,12 +157,61 @@ class SessionProgressTest extends TestCase
                     ],
                 ],
             ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('session_attendances', [
+            'class_session_id' => $session->id,
+            'student_id' => $student->id,
+            'status' => 'present',
+        ]);
+    }
+
+    public function test_admin_can_save_student_attendance(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $course = Course::query()->create([
+            'title' => 'Progress Course',
+            'teacher_id' => $teacher->id,
+        ]);
+        $course->students()->attach($student->id);
+
+        $session = ClassSession::query()->create([
+            'course_id' => $course->id,
+            'teacher_id' => $teacher->id,
+            'title' => 'Week 2 Live Class',
+            'starts_at' => now()->subHour(),
+            'ends_at' => now(),
+            'status' => 'scheduled',
+            'meet_link' => 'https://meet.google.com/demo',
+            'meet_is_demo' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/progress/'.$session->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canManage', true)
+                ->where('canEditAttendance', true));
+
+        $this->actingAs($admin)
+            ->post('/progress/'.$session->id.'/attendance', [
+                'attendances' => [
+                    [
+                        'student_id' => $student->id,
+                        'status' => 'present',
+                        'notes' => 'Admin correction',
+                    ],
+                ],
+            ])
             ->assertRedirect();
 
         $this->assertDatabaseHas('session_attendances', [
             'class_session_id' => $session->id,
             'student_id' => $student->id,
             'status' => 'present',
+            'marked_by' => $admin->id,
         ]);
     }
 

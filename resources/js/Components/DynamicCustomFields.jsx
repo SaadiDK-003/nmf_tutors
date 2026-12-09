@@ -1,7 +1,11 @@
+import { usePage } from '@inertiajs/react';
 import { sanitizePhoneInput } from '../lib/inputFilters';
+import { customFileUploadHint } from '../lib/uploadHints';
 import { Field, inputClass } from './ui';
 
 export default function DynamicCustomFields({ fields = [], values = {}, errors = {} }) {
+    const { uploadLimits } = usePage().props;
+
     if (!fields.length) {
         return null;
     }
@@ -118,7 +122,9 @@ export default function DynamicCustomFields({ fields = [], values = {}, errors =
                                 name={name}
                                 required={field.is_required && !value}
                             />
-                            {field.help_text && <p className="text-xs text-slate-500">{field.help_text}</p>}
+                            <p className="mt-1 text-xs text-slate-500">
+                                {field.help_text || customFileUploadHint(uploadLimits)}
+                            </p>
                         </Field>
                     );
                 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class StoreLearningResourceRequest extends FormRequest
             'course_id' => $this->courseIdRules(),
             'visibility' => ['required', Rule::in(['course', 'teachers'])],
             'is_published' => ['sometimes', 'boolean'],
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,webp', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,webp', 'max:'.UploadLimits::documentMaxKb()],
         ];
     }
 

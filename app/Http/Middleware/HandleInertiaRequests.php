@@ -9,6 +9,7 @@ use App\Services\PlatformSettingsService;
 use App\Support\FeaturePhase;
 use App\Support\NavBadges;
 use App\Support\PendingAttendanceSession;
+use App\Support\UploadLimits;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -94,6 +95,7 @@ class HandleInertiaRequests extends Middleware
             'pendingAttendanceSession' => fn () => app(PendingAttendanceSession::class)->forRequest($request),
             'attendancePromptCheckAt' => fn () => app(PendingAttendanceSession::class)->checkAtForRequest($request),
             'assistant' => fn () => app(AssistantAvailability::class)->inertiaPayload($user),
+            'uploadLimits' => fn () => UploadLimits::inertiaPayload(),
         ];
     }
 }

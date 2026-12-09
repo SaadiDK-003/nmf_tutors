@@ -275,7 +275,7 @@ Exact teacher sidebar labels (use these names only):
 - Support
 - Alerts
 To join a class: Teaching → Timetable → open the session → Join Meet when the join window is open.
-Attendance is automatic from portal Join Meet clicks. After class ends, students who never joined are marked missed. Teachers can review or correct marks in Teaching → Progress.
+Attendance is automatic from portal Join Meet clicks. After class ends, students who never joined are marked missed. Teachers can add lesson notes in Teaching → Progress; only admins can change attendance marks.
 To set availability: Teaching → Availability.
 To open a ticket: Support.
 NAV,

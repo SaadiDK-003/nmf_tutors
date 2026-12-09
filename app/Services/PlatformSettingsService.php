@@ -12,6 +12,12 @@ class PlatformSettingsService
 {
     public const CACHE_KEY = 'platform.settings.brand';
 
+    /** @var list<int> */
+    public const DOCUMENT_MAX_KB_OPTIONS = [5120, 10240, 15360, 20480];
+
+    /** @var list<int> */
+    public const DOCUMENT_MAX_MB_OPTIONS = [5, 10, 15, 20];
+
     public function current(): PlatformSetting
     {
         return PlatformSetting::query()->firstOrCreate([], $this->defaults());
@@ -35,6 +41,8 @@ class PlatformSettingsService
      *     whatsapp_hover_text: string|null,
      *     whatsapp_default_message: string|null,
      *     meet_join_early_minutes: int,
+     *     document_max_kb: int,
+     *     document_max_mb: int,
      *     assistant_enabled: bool
      * }
      */
@@ -42,6 +50,7 @@ class PlatformSettingsService
     {
         $payload = Cache::rememberForever(self::CACHE_KEY, function () {
             $settings = $this->current();
+            $documentMaxKb = $this->normalizedDocumentMaxKb($settings->document_max_kb);
 
             return [
                 'site_name' => $settings->site_name,
@@ -62,6 +71,8 @@ class PlatformSettingsService
                 'whatsapp_hover_text' => $settings->whatsapp_hover_text,
                 'whatsapp_default_message' => $settings->whatsapp_default_message,
                 'meet_join_early_minutes' => $this->normalizedEarlyMinutes($settings->meet_join_early_minutes),
+                'document_max_kb' => $documentMaxKb,
+                'document_max_mb' => intdiv($documentMaxKb, 1024),
                 'assistant_enabled' => (bool) ($settings->assistant_enabled ?? true),
             ];
         });
@@ -79,6 +90,9 @@ class PlatformSettingsService
         $payload['meet_join_early_minutes'] = $this->normalizedEarlyMinutes(
             $payload['meet_join_early_minutes'] ?? null,
         );
+        $documentMaxKb = $this->normalizedDocumentMaxKb($payload['document_max_kb'] ?? null);
+        $payload['document_max_kb'] = $documentMaxKb;
+        $payload['document_max_mb'] = intdiv($documentMaxKb, 1024);
         $payload['assistant_enabled'] = (bool) ($payload['assistant_enabled'] ?? true);
 
         return $payload;
@@ -89,12 +103,33 @@ class PlatformSettingsService
         return $this->normalizedEarlyMinutes($this->current()->meet_join_early_minutes);
     }
 
+    public function documentMaxKb(): int
+    {
+        return $this->normalizedDocumentMaxKb($this->current()->document_max_kb);
+    }
+
     public function normalizedEarlyMinutes(mixed $value): int
     {
         $fallback = (int) config('services.google.meet_join_early_minutes', 10);
         $minutes = is_numeric($value) ? (int) $value : $fallback;
 
         return max(1, min(10, $minutes));
+    }
+
+    public function normalizedDocumentMaxKb(mixed $value): int
+    {
+        $fallback = (int) config('nmf.uploads.document_max_kb', 10240);
+        $kilobytes = is_numeric($value) ? (int) $value : $fallback;
+
+        if (in_array($kilobytes, self::DOCUMENT_MAX_KB_OPTIONS, true)) {
+            return $kilobytes;
+        }
+
+        if (in_array($fallback, self::DOCUMENT_MAX_KB_OPTIONS, true)) {
+            return $fallback;
+        }
+
+        return 10240;
     }
 
     /**
@@ -111,6 +146,7 @@ class PlatformSettingsService
      *     whatsapp_hover_text?: string|null,
      *     whatsapp_default_message?: string|null,
      *     meet_join_early_minutes?: int,
+     *     document_max_kb?: int,
      *     assistant_enabled?: bool,
      *     remove_logo?: bool,
      *     remove_favicon?: bool
@@ -139,6 +175,11 @@ class PlatformSettingsService
             'whatsapp_default_message' => $data['whatsapp_default_message'] ?? null,
             'meet_join_early_minutes' => $this->normalizedEarlyMinutes(
                 $data['meet_join_early_minutes'] ?? $settings->meet_join_early_minutes,
+            ),
+            'document_max_kb' => $this->normalizedDocumentMaxKb(
+                array_key_exists('document_max_kb', $data)
+                    ? $data['document_max_kb']
+                    : $settings->document_max_kb,
             ),
             'assistant_enabled' => (bool) ($data['assistant_enabled'] ?? false),
         ]);
@@ -197,6 +238,7 @@ class PlatformSettingsService
             'whatsapp_hover_text' => 'Chat with us',
             'whatsapp_default_message' => 'Hi! I would like to know more about NMF Tutors.',
             'meet_join_early_minutes' => 10,
+            'document_max_kb' => 10240,
             'assistant_enabled' => true,
         ];
     }

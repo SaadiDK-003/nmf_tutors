@@ -1,4 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import { sanitizePhoneInput } from '../../lib/inputFilters';
+import { cvUploadHint, imageUploadHint } from '../../lib/uploadHints';
 import OptionMultiSelect from '../registration/OptionMultiSelect';
 import OptionSearchSelect from '../registration/OptionSearchSelect';
 import PaymentArrangementFields from '../registration/PaymentArrangementFields';
@@ -10,6 +12,7 @@ export default function TeacherAccountProfileFields({
     onChange,
     errors = {},
 }) {
+    const { uploadLimits } = usePage().props;
     const subjects = values.subjects ?? [];
     const curriculum = values.curriculum_expertise ?? [];
 
@@ -154,6 +157,7 @@ export default function TeacherAccountProfileFields({
                     </a>
                 ) : null}
                 <input className={inputClass} type="file" name="cv" accept=".pdf,.doc,.docx,application/pdf" />
+                <p className="mt-1 text-xs text-slate-500">{cvUploadHint(uploadLimits)}</p>
             </Field>
 
             <Field label="Replace Profile Photograph" error={errors.profile_photo}>
@@ -170,6 +174,7 @@ export default function TeacherAccountProfileFields({
                     name="profile_photo"
                     accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 />
+                <p className="mt-1 text-xs text-slate-500">{imageUploadHint(uploadLimits)}</p>
             </Field>
 
             {(values.agreed_teacher_agreement_at ||

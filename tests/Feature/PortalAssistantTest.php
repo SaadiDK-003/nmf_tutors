@@ -294,6 +294,28 @@ class PortalAssistantTest extends TestCase
         $this->assertStringContainsString('There is no sidebar item named Schedule', $scheduleArticle->body);
     }
 
+    public function test_seeder_keeps_portal_articles_only(): void
+    {
+        $this->seed(AssistantArticleSeeder::class);
+
+        $this->assertFalse(
+            AssistantArticle::query()
+                ->whereIn('slug', [
+                    'student-registration',
+                    'teacher-registration',
+                    'finding-teachers',
+                    'booking-demo-or-contact',
+                ])
+                ->exists()
+        );
+        $this->assertFalse(
+            AssistantArticle::query()->where('audience', 'guest')->exists()
+        );
+        $this->assertTrue(
+            AssistantArticle::query()->where('slug', 'joining-live-class')->exists()
+        );
+    }
+
     public function test_thanks_gets_polite_reply_without_fallback(): void
     {
         Http::fake();

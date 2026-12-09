@@ -17,16 +17,21 @@ class EnsureAccountIsActive
         $user = $request->user();
 
         if ($user && ! $user->isActive()) {
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
             if ($request->expectsJson() || $request->is('api/*')) {
+                $token = $user->currentAccessToken();
+                if ($token) {
+                    $token->delete();
+                }
+
                 return response()->json([
                     'message' => 'This account has been deactivated.',
                 ], 403);
             }
+
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
             return redirect()
                 ->route('login')

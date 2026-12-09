@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreAssignmentSubmissionRequest extends FormRequest
@@ -18,7 +19,7 @@ class StoreAssignmentSubmissionRequest extends FormRequest
     {
         return [
             'notes' => ['nullable', 'string', 'max:5000'],
-            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,webp', 'max:10240'],
+            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,webp', 'max:'.UploadLimits::documentMaxKb()],
         ];
     }
 

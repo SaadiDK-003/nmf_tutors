@@ -24,11 +24,14 @@ class KnowledgeRetriever
             ->active()
             ->forAudience($audience);
 
-        if (Schema::getConnection()->getDriverName() === 'mysql') {
+        $driver = Schema::getConnection()->getDriverName();
+        $results = collect();
+
+        if ($driver === 'mysql') {
             $safe = $this->fullTextTerms($question);
 
             if ($safe !== '') {
-                return $query
+                $results = (clone $query)
                     ->whereRaw('MATCH(title, body, category) AGAINST (? IN BOOLEAN MODE)', [$safe])
                     ->orderByDesc('sort_order')
                     ->limit($limit)
@@ -36,24 +39,28 @@ class KnowledgeRetriever
             }
         }
 
-        $tokens = $this->likeTokens($question);
+        if ($results->isEmpty()) {
+            $tokens = $this->likeTokens($question);
 
-        if ($tokens === []) {
-            return $query->orderByDesc('sort_order')->limit($limit)->get();
+            if ($tokens === []) {
+                $results = $query->orderByDesc('sort_order')->limit($limit)->get();
+            } else {
+                $results = $query
+                    ->where(function ($builder) use ($tokens): void {
+                        foreach ($tokens as $token) {
+                            $like = '%'.$token.'%';
+                            $builder->orWhere('title', 'like', $like)
+                                ->orWhere('body', 'like', $like)
+                                ->orWhere('category', 'like', $like);
+                        }
+                    })
+                    ->orderByDesc('sort_order')
+                    ->limit($limit)
+                    ->get();
+            }
         }
 
-        return $query
-            ->where(function ($builder) use ($tokens): void {
-                foreach ($tokens as $token) {
-                    $like = '%'.$token.'%';
-                    $builder->orWhere('title', 'like', $like)
-                        ->orWhere('body', 'like', $like)
-                        ->orWhere('category', 'like', $like);
-                }
-            })
-            ->orderByDesc('sort_order')
-            ->limit($limit)
-            ->get();
+        return $results;
     }
 
     /**

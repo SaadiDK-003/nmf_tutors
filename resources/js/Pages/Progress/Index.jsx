@@ -36,7 +36,7 @@ function attendanceBadges(item) {
     return badges;
 }
 
-export default function Index({ sessions = [], canManage = false, filterDefaults = {} }) {
+export default function Index({ sessions = [], canManage = false, canEditAttendance = false, filterDefaults = {} }) {
     const [query, setQuery] = useState('');
     const [filterCourseId, setFilterCourseId] = useState('');
     const [filterWhen, setFilterWhen] = useState(filterDefaults.when || 'past');
@@ -107,9 +107,11 @@ export default function Index({ sessions = [], canManage = false, filterDefaults
             <PageHeader
                 title="Attendance & progress"
                 description={
-                    canManage
-                        ? 'Attendance fills in from portal Join Meet clicks. Use this page to adjust marks or add lesson notes.'
-                        : 'Review lesson notes and attendance from your classes.'
+                    canEditAttendance
+                        ? 'Attendance fills in from portal Join Meet. Admins can correct marks here; teachers add lesson notes only.'
+                        : canManage
+                          ? 'Attendance is automatic from portal Join Meet. Use this page to review marks and add lesson notes.'
+                          : 'Review lesson notes and attendance from your classes.'
                 }
             />
 

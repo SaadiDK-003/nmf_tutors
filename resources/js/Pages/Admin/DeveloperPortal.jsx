@@ -317,6 +317,9 @@ function SettingsTab({ settings }) {
         whatsapp_default_message:
             settings.whatsapp_default_message ?? 'Hi! I would like to know more about NMF Tutors.',
         meet_join_early_minutes: settings.meet_join_early_minutes ?? 10,
+        document_max_mb: [5, 10, 15, 20].includes(Number(settings.document_max_mb))
+            ? Number(settings.document_max_mb)
+            : 10,
         assistant_enabled: settings.assistant_enabled !== false,
         logo: null,
         favicon: null,
@@ -432,6 +435,32 @@ function SettingsTab({ settings }) {
                         </Field>
                         <p className="mt-2 text-xs leading-relaxed text-slate-500">
                             Students can join from this many minutes before class starts until class ends (1–10).
+                        </p>
+                    </div>
+                </Panel>
+
+                <Panel className="!p-4 sm:!p-6">
+                    <PanelHeader
+                        title="Document uploads"
+                        description="Max size for assignment files, CVs, resources, and registration uploads."
+                    />
+                    <div className="mt-4 max-w-xs">
+                        <Field label="Maximum file size" error={errors.document_max_mb}>
+                            <select
+                                className={inputClass}
+                                value={data.document_max_mb}
+                                onChange={(e) => setData('document_max_mb', Number(e.target.value))}
+                                required
+                            >
+                                <option value={5}>5 MB</option>
+                                <option value={10}>10 MB</option>
+                                <option value={15}>15 MB</option>
+                                <option value={20}>20 MB</option>
+                            </select>
+                        </Field>
+                        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                            Portal hints and validation update immediately after save. Images and branding assets keep
+                            their own smaller limits.
                         </p>
                     </div>
                 </Panel>

@@ -3,14 +3,22 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\AssistantAudience;
+use App\Http\Requests\Concerns\PurifiesHtmlBody;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreAssistantArticleRequest extends FormRequest
 {
+    use PurifiesHtmlBody;
+
     public function authorize(): bool
     {
         return (bool) $this->user()?->canManageSettings();
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->purifyBodyField();
     }
 
     /**
@@ -22,7 +30,7 @@ class StoreAssistantArticleRequest extends FormRequest
             'title' => ['required', 'string', 'max:160'],
             'slug' => ['nullable', 'string', 'max:180', 'alpha_dash', Rule::unique('assistant_articles', 'slug')],
             'category' => ['required', 'string', 'max:80'],
-            'audience' => ['required', Rule::in(AssistantAudience::values())],
+            'audience' => ['required', Rule::in(AssistantAudience::portalValues())],
             'body' => ['required', 'string', 'max:20000'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],

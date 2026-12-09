@@ -1,7 +1,8 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import StudentMultiSelect from '../../Components/StudentMultiSelect';
+import { attachmentUploadHint } from '../../lib/uploadHints';
 import {
     Badge,
     EmptyState,
@@ -49,6 +50,7 @@ export default function Index({
     sessions = [],
     canCreate = false,
 }) {
+    const { uploadLimits } = usePage().props;
     const [showForm, setShowForm] = useState(false);
     const [courseId, setCourseId] = useState('');
     const [query, setQuery] = useState('');
@@ -183,6 +185,7 @@ export default function Index({
                                 </Field>
                                 <Field label="Attachment (optional)" error={errors.attachment}>
                                     <input className={inputClass} type="file" name="attachment" />
+                                    <p className="mt-1 text-xs text-slate-500">{attachmentUploadHint(uploadLimits)}</p>
                                 </Field>
                                 <div className="@md:col-span-2">
                                     <Field label="Students" error={errors.student_ids || errors['student_ids.0']}>

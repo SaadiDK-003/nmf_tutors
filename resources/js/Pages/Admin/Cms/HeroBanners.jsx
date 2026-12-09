@@ -1,9 +1,12 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../../Layouts/AppLayout';
 import { Field, PageHeader, Panel, PanelHeader, buttonClass, inputClass } from '../../../Components/ui';
 import { focusFirstFieldError } from '../../../lib/focusFirstFieldError';
+import { cmsImageMaxLabel } from '../../../lib/uploadHints';
 
 export default function HeroBanners({ desktop, mobile }) {
+    const { uploadLimits } = usePage().props;
+    const cmsMax = cmsImageMaxLabel(uploadLimits);
     const { data, setData, post, processing, errors, progress } = useForm({
         alt: desktop?.alt || mobile?.alt || '',
         desktop_image: null,
@@ -55,7 +58,7 @@ export default function HeroBanners({ desktop, mobile }) {
                     <Panel>
                         <PanelHeader
                             title="Desktop banner"
-                            description="Wide landscape art · PNG, JPG, or WebP · max 8MB"
+                            description={`Wide landscape art · PNG, JPG, or WebP · max ${cmsMax}`}
                         />
                         <div className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-[#07111f]">
                             <img
@@ -81,7 +84,7 @@ export default function HeroBanners({ desktop, mobile }) {
                     <Panel>
                         <PanelHeader
                             title="Mobile banner"
-                            description="Portrait art for phones · PNG, JPG, or WebP · max 8MB"
+                            description={`Portrait art for phones · PNG, JPG, or WebP · max ${cmsMax}`}
                         />
                         <div className="mb-4 flex justify-center overflow-hidden rounded-2xl border border-slate-200 bg-[#07111f] p-4">
                             <img

@@ -135,6 +135,7 @@ class DeveloperPortalTest extends TestCase
                 'tagline' => 'Dev tagline',
                 'support_email' => 'dev@nmf.test',
                 'meet_join_early_minutes' => 3,
+                'document_max_mb' => 10,
                 'assistant_enabled' => '1',
                 'whatsapp_enabled' => '0',
             ])

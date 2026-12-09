@@ -7,6 +7,7 @@ use App\Models\RegistrationFormField;
 use App\Models\RegistrationOptionGroup;
 use App\Support\AvailabilityFormatter;
 use App\Support\GeoDirectory;
+use App\Support\UploadLimits;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -221,7 +222,7 @@ class RegistrationFormService
                 'textarea', 'text' => [...$fieldRules, 'string', 'max:5000'],
                 'checkbox' => [...$fieldRules, 'boolean'],
                 'radio', 'dropdown' => [...$fieldRules, 'string', Rule::in($custom->options ?? [])],
-                'file' => [...$fieldRules, 'file', 'max:10240'],
+                'file' => [...$fieldRules, 'file', 'max:'.UploadLimits::documentMaxKb()],
                 default => [...$fieldRules, 'string', 'max:255'],
             };
 
@@ -478,10 +479,10 @@ class RegistrationFormService
             'country' => $this->countryValidationRules($required),
             'degree_title' => ['degree_title' => [$required ? 'required' : 'nullable', 'string', 'max:255']],
             'cv' => [
-                'cv' => [$required ? 'required' : 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+                'cv' => [$required ? 'required' : 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:'.UploadLimits::documentMaxKb()],
             ],
             'profile_photo' => [
-                'profile_photo' => [$required ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+                'profile_photo' => [$required ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.UploadLimits::imageMaxKb()],
             ],
             'subjects' => [
                 'subjects' => [$required ? 'required' : 'nullable', 'array', 'min:1'],

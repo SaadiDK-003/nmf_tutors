@@ -225,6 +225,29 @@ export default function Sessions({ courses, sessions }) {
                                                 hintClassName="@md:col-span-2"
                                             />
                                             <input type="hidden" name="reuse_meet_link" value="1" />
+                                            <div className="@md:col-span-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-3">
+                                                <label className="flex items-start gap-2 text-sm text-amber-950">
+                                                    <input
+                                                        type="checkbox"
+                                                        name="confirm_same_day_makeup"
+                                                        value="1"
+                                                        className="mt-1 size-4 rounded border-amber-300 text-amber-700 focus:ring-amber-500"
+                                                    />
+                                                    <span>
+                                                        <span className="font-semibold">Add another class the same day</span>
+                                                        <span className="mt-0.5 block text-xs text-amber-900/80">
+                                                            Required only if this course already has a class that day (for
+                                                            example a weekly timetable slot). Leave unchecked to avoid
+                                                            accidental duplicates.
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                                {errors.confirm_same_day_makeup ? (
+                                                    <p className="mt-2 text-xs font-medium text-rose-700">
+                                                        {errors.confirm_same_day_makeup}
+                                                    </p>
+                                                ) : null}
+                                            </div>
                                             <div className="@md:col-span-2">
                                                 <Field label="Course Meet link (auto-rotated)" error={errors.meet_link}>
                                                     {selectedCourse?.default_meet_link ? (

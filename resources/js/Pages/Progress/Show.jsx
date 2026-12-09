@@ -14,7 +14,7 @@ import {
     inputClass,
 } from '../../Components/ui';
 
-export default function Show({ session, students = [], recordings = [], canManage = false }) {
+export default function Show({ session, students = [], recordings = [], canManage = false, canEditAttendance = false }) {
     const [rows, setRows] = useState(
         students.map((student) => ({
             student_id: student.id,
@@ -113,10 +113,10 @@ export default function Show({ session, students = [], recordings = [], canManag
                     <PanelHeader title="Attendance" count={rows.length} />
                     {rows.length === 0 ? (
                         <EmptyState title="No students on this course" />
-                    ) : canManage ? (
+                    ) : canEditAttendance ? (
                         <div className="space-y-4">
                             <p className="text-xs text-slate-500">
-                                Pre-filled from portal Join Meet. Change a mark only if something needs correcting.
+                                Auto-filled from portal Join Meet. Admins can correct a mark here when needed.
                             </p>
                             {rows.map((row) => (
                                 <div key={row.student_id} className="rounded-xl border border-slate-200 p-3">
@@ -147,24 +147,35 @@ export default function Show({ session, students = [], recordings = [], canManag
                             </button>
                         </div>
                     ) : (
-                        <ul className="space-y-2">
-                            {rows.map((row) => (
-                                <li key={row.student_id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm">
-                                    <span>{row.name}</span>
-                                    <Badge
-                                        variant={
-                                            row.status === 'present'
-                                                ? 'emerald'
-                                                : row.status === 'absent'
-                                                  ? 'rose'
-                                                  : 'slate'
-                                        }
+                        <div className="space-y-3">
+                            {canManage ? (
+                                <p className="text-xs text-slate-500">
+                                    Attendance is automatic from portal Join Meet. After class ends, students who never
+                                    joined are marked absent. Only admins can change marks.
+                                </p>
+                            ) : null}
+                            <ul className="space-y-2">
+                                {rows.map((row) => (
+                                    <li
+                                        key={row.student_id}
+                                        className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm"
                                     >
-                                        {row.status}
-                                    </Badge>
-                                </li>
-                            ))}
-                        </ul>
+                                        <span>{row.name}</span>
+                                        <Badge
+                                            variant={
+                                                row.status === 'present'
+                                                    ? 'emerald'
+                                                    : row.status === 'absent'
+                                                      ? 'rose'
+                                                      : 'slate'
+                                            }
+                                        >
+                                            {row.status}
+                                        </Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     )}
                 </Panel>
             </div>

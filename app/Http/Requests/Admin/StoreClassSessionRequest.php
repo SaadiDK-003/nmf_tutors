@@ -35,6 +35,7 @@ class StoreClassSessionRequest extends FormRequest
         $this->merge([
             'session_kind' => SessionKind::Proper->value,
             'reuse_meet_link' => $this->boolean('reuse_meet_link'),
+            'confirm_same_day_makeup' => $this->boolean('confirm_same_day_makeup'),
         ]);
     }
 
@@ -51,6 +52,7 @@ class StoreClassSessionRequest extends FormRequest
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'meet_link' => MeetLink::nullableRules(),
             'reuse_meet_link' => ['sometimes', 'boolean'],
+            'confirm_same_day_makeup' => ['sometimes', 'boolean'],
             'session_kind' => ['required', Rule::enum(SessionKind::class)],
         ];
     }

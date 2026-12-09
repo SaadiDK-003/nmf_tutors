@@ -114,4 +114,121 @@ class ClassSessionConflictTest extends TestCase
 
         $this->assertDatabaseMissing('class_sessions', ['title' => 'Math clash']);
     }
+
+    public function test_admin_cannot_add_same_course_makeup_same_day_without_confirm(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teacher = User::factory()->teacher()->create();
+        $course = Course::query()->create([
+            'title' => 'Adnan English IO classes',
+            'teacher_id' => $teacher->id,
+        ]);
+
+        $day = now()->addDays(2)->startOfDay();
+        ClassSession::query()->create([
+            'course_id' => $course->id,
+            'teacher_id' => $teacher->id,
+            'title' => 'Adnan English IO classes',
+            'starts_at' => $day->copy()->setTime(19, 0),
+            'ends_at' => $day->copy()->setTime(20, 0),
+            'meet_link' => 'https://meet.google.com/timetable',
+            'status' => 'scheduled',
+            'source' => 'schedule',
+            'occurrence_date' => $day->toDateString(),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/admin/sessions')
+            ->post('/admin/sessions', [
+                'course_id' => $course->id,
+                'title' => 'Adnan English IO classes',
+                'notes' => null,
+                'starts_at' => $day->copy()->setTime(20, 0)->format('Y-m-d\TH:i'),
+                'ends_at' => $day->copy()->setTime(21, 0)->format('Y-m-d\TH:i'),
+                'meet_link' => 'https://meet.google.com/timetable',
+                'session_kind' => 'proper',
+            ])
+            ->assertRedirect('/admin/sessions')
+            ->assertSessionHasErrors('confirm_same_day_makeup');
+
+        $this->assertSame(1, ClassSession::query()->where('course_id', $course->id)->count());
+    }
+
+    public function test_admin_can_add_same_course_makeup_same_day_when_confirmed(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teacher = User::factory()->teacher()->create();
+        $course = Course::query()->create([
+            'title' => 'Adnan English IO classes',
+            'teacher_id' => $teacher->id,
+        ]);
+
+        $day = now()->addDays(2)->startOfDay();
+        ClassSession::query()->create([
+            'course_id' => $course->id,
+            'teacher_id' => $teacher->id,
+            'title' => 'Adnan English IO classes',
+            'starts_at' => $day->copy()->setTime(19, 0),
+            'ends_at' => $day->copy()->setTime(20, 0),
+            'meet_link' => 'https://meet.google.com/timetable',
+            'status' => 'scheduled',
+            'source' => 'schedule',
+            'occurrence_date' => $day->toDateString(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/sessions', [
+                'course_id' => $course->id,
+                'title' => 'Adnan English IO classes',
+                'notes' => null,
+                'starts_at' => $day->copy()->setTime(20, 0)->format('Y-m-d\TH:i'),
+                'ends_at' => $day->copy()->setTime(21, 0)->format('Y-m-d\TH:i'),
+                'meet_link' => 'https://meet.google.com/timetable',
+                'session_kind' => 'proper',
+                'confirm_same_day_makeup' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(2, ClassSession::query()->where('course_id', $course->id)->count());
+    }
+
+    public function test_cancelled_same_day_class_does_not_block_makeup(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teacher = User::factory()->teacher()->create();
+        $course = Course::query()->create([
+            'title' => 'Adnan English IO classes',
+            'teacher_id' => $teacher->id,
+        ]);
+
+        $day = now()->addDays(2)->startOfDay();
+        ClassSession::query()->create([
+            'course_id' => $course->id,
+            'teacher_id' => $teacher->id,
+            'title' => 'Adnan English IO classes',
+            'starts_at' => $day->copy()->setTime(19, 0),
+            'ends_at' => $day->copy()->setTime(20, 0),
+            'meet_link' => 'https://meet.google.com/timetable',
+            'status' => 'cancelled',
+            'source' => 'manual',
+            'occurrence_date' => $day->toDateString(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/sessions', [
+                'course_id' => $course->id,
+                'title' => 'Adnan English IO classes',
+                'notes' => null,
+                'starts_at' => $day->copy()->setTime(20, 0)->format('Y-m-d\TH:i'),
+                'ends_at' => $day->copy()->setTime(21, 0)->format('Y-m-d\TH:i'),
+                'meet_link' => 'https://meet.google.com/timetable',
+                'session_kind' => 'proper',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(
+            1,
+            ClassSession::query()->where('course_id', $course->id)->where('status', 'scheduled')->count(),
+        );
+    }
 }

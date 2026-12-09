@@ -16,8 +16,9 @@ class DataExportTest extends TestCase
 
     public function test_admin_can_export_users_csv(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['name' => 'Export Super Admin', 'email' => 'export-super@example.com']);
         User::factory()->student()->create(['name' => 'Export Student']);
+        User::factory()->support()->create(['name' => 'Export Support']);
 
         $response = $this->actingAs($admin)->get('/admin/exports?resource=users&format=csv');
 
@@ -25,7 +26,10 @@ class DataExportTest extends TestCase
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('content-type'));
         $content = $response->streamedContent();
         $this->assertStringContainsString('Export Student', $content);
+        $this->assertStringContainsString('Export Support', $content);
         $this->assertStringContainsString('Name', $content);
+        $this->assertStringNotContainsString('Export Super Admin', $content);
+        $this->assertStringNotContainsString('export-super@example.com', $content);
 
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $admin->id,

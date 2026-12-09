@@ -125,4 +125,22 @@ return [
         static fn (string $email): string => strtolower(trim($email)),
         explode(',', (string) env('DEV_PORTAL_EMAILS', '')),
     ))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Upload size limits (kilobytes)
+    |--------------------------------------------------------------------------
+    |
+    | Keep UI hints in sync via App\Support\UploadLimits / shared Inertia props.
+    | Document/user files default to 10 MB. Branding assets stay smaller; CMS
+    | marketing images may be larger.
+    |
+    */
+    'uploads' => [
+        'document_max_kb' => 10240,
+        'image_max_kb' => 5120,
+        'logo_max_kb' => 2048,
+        'favicon_max_kb' => 512,
+        'cms_image_max_kb' => 8192,
+    ],
 ];

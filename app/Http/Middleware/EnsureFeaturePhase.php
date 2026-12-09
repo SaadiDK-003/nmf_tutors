@@ -18,6 +18,12 @@ class EnsureFeaturePhase
             return $next($request);
         }
 
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json([
+                'message' => 'That area is not available in the current portal phase.',
+            ], 403);
+        }
+
         if ($request->user()) {
             return redirect()
                 ->route('dashboard')

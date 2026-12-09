@@ -1,5 +1,7 @@
+import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { sameOriginAsset } from '../../lib/brandAssets';
+import { cmsImageMaxLabel } from '../../lib/uploadHints';
 import EditorPortal from './EditorPortal';
 
 function SoftImageFrame({ src, alt, imgClassName, placeholderClassName, priority }) {
@@ -82,6 +84,8 @@ export default function EditableImage({
     /** Prefer eager load for LCP images such as the home hero. */
     priority = false,
 }) {
+    const { uploadLimits } = usePage().props;
+    const cmsMax = cmsImageMaxLabel(uploadLimits);
     const [open, setOpen] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState(null);
@@ -132,7 +136,7 @@ export default function EditableImage({
             onChange({ ...value, src: data.url });
             setOpen(false);
         } catch (err) {
-            setError('Could not upload image. Try a PNG, JPG, or WebP under 8MB.');
+            setError(`Could not upload image. Try a PNG, JPG, or WebP under ${cmsMax}.`);
         } finally {
             setUploading(false);
         }

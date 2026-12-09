@@ -3,17 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AdminRole;
-use App\Enums\CustomFieldType;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
-use App\Models\CustomFieldValue;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CustomFieldService;
 use App\Services\RegistrationCatalogService;
 use App\Services\StoreOptimizedImage;
+use App\Services\UserPurgeService;
 use App\Support\AvailabilityFormatter;
 use App\Support\PrivateFileStorage;
 use Illuminate\Http\RedirectResponse;
@@ -229,7 +228,7 @@ class UserController extends Controller
         return back()->with('success', 'Account activated.');
     }
 
-    public function destroy(User $user, AuditLogger $audit): RedirectResponse
+    public function destroy(User $user, AuditLogger $audit, UserPurgeService $purge): RedirectResponse
     {
         abort_unless($this->canDeleteTarget(auth()->user(), $user), 403);
 
@@ -241,32 +240,11 @@ class UserController extends Controller
 
         $audit->log(auth()->user(), 'user.deleted', $user, $properties);
 
-        foreach (['cv_path', 'profile_photo_path'] as $pathAttribute) {
-            PrivateFileStorage::delete($user->{$pathAttribute});
-        }
-
-        $customFieldValues = CustomFieldValue::query()
-            ->where('model_type', User::class)
-            ->where('model_id', $user->id)
-            ->with('field')
-            ->get();
-
-        foreach ($customFieldValues as $value) {
-            if ($value->field?->type === CustomFieldType::File && filled($value->value)) {
-                PrivateFileStorage::delete($value->value);
-            }
-        }
-
-        CustomFieldValue::query()
-            ->where('model_type', User::class)
-            ->where('model_id', $user->id)
-            ->delete();
-
-        $user->delete();
+        $purged = $purge->purge($user);
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', $properties['name'].' was permanently deleted. That email can be reused.');
+            ->with('success', $purged['name'].' was permanently deleted. That email can be reused.');
     }
 
     /**

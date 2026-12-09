@@ -16,7 +16,8 @@ class UpsertSessionAttendanceRequest extends FormRequest
             return false;
         }
 
-        return $user->isAdmin() || ($user->isTeacher() && $session->teacher_id === $user->id);
+        // Student attendance is automation (Join Meet / auto-absent) + admin override only.
+        return $user->isAdmin();
     }
 
     /**

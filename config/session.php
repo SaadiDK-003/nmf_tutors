@@ -34,7 +34,15 @@ return [
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
-    'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
+    /*
+    | When false, the session cookie gets a Max-Age and survives browser restart
+    | for "lifetime" minutes — which makes "Remember me" look broken. Default
+    | true so closing the browser ends the session unless Remember me was used.
+    */
+    'expire_on_close' => filter_var(
+        env('SESSION_EXPIRE_ON_CLOSE', true),
+        FILTER_VALIDATE_BOOL,
+    ),
 
     /*
     |--------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AdminRole;
 use App\Enums\RegistrationStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
@@ -61,7 +62,16 @@ class ExportController extends Controller
      */
     protected function users(Request $request): array
     {
-        $query = User::query()->orderBy('name');
+        // Match Accounts directory: teachers, students, Support Staff — never Super Admins.
+        $query = User::query()
+            ->where(function ($builder): void {
+                $builder->whereIn('role', [Role::Teacher, Role::Student])
+                    ->orWhere(function ($adminQuery): void {
+                        $adminQuery->where('role', Role::Admin)
+                            ->where('admin_role', AdminRole::Support);
+                    });
+            })
+            ->orderBy('name');
 
         if ($role = $request->string('role')->toString()) {
             $query->where('role', $role);

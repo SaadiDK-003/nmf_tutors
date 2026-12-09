@@ -5,9 +5,9 @@ namespace App\Console\Commands;
 use App\Enums\RegistrationStatus;
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\UserPurgeService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 class PruneRejectedApplicationsCommand extends Command
 {
@@ -22,7 +22,7 @@ class PruneRejectedApplicationsCommand extends Command
      */
     protected $description = 'Hard-delete rejected student and teacher applications older than the retention window';
 
-    public function handle(): int
+    public function handle(UserPurgeService $purge): int
     {
         $retentionHours = (int) config('nmf.rejected_application_retention_hours', 72);
         $cutoff = now()->subHours($retentionHours);
@@ -59,7 +59,7 @@ class PruneRejectedApplicationsCommand extends Command
         $deleted = 0;
         $skipped = 0;
 
-        $query->orderBy('id')->chunkById(100, function ($users) use (&$deleted, &$skipped): void {
+        $query->orderBy('id')->chunkById(100, function ($users) use ($purge, &$deleted, &$skipped): void {
             foreach ($users as $user) {
                 /** @var User $user */
                 if ($this->hasOperationalLinks($user)) {
@@ -69,11 +69,8 @@ class PruneRejectedApplicationsCommand extends Command
                     continue;
                 }
 
-                DB::transaction(function () use ($user, &$deleted): void {
-                    $user->notifications()->delete();
-                    $user->delete();
-                    $deleted++;
-                });
+                $purge->purge($user);
+                $deleted++;
             }
         });
 

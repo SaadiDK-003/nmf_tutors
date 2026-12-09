@@ -75,6 +75,7 @@ class SessionProgressController extends Controller
                 'has_progress' => filled($session->topic_covered) || filled($session->lesson_summary) || filled($session->tutor_feedback),
             ]),
             'canManage' => $user->isAdmin() || $user->isTeacher(),
+            'canEditAttendance' => $user->isAdmin(),
             'filterDefaults' => [
                 'when' => 'past',
             ],
@@ -94,6 +95,7 @@ class SessionProgressController extends Controller
         ]);
 
         $canManage = $user->isAdmin() || ($user->isTeacher() && $session->teacher_id === $user->id);
+        $canEditAttendance = $user->isAdmin();
 
         $attendanceByStudent = $session->attendances->keyBy('student_id');
         $students = ($session->course?->students ?? collect())->map(function ($student) use ($attendanceByStudent, $canManage) {
@@ -136,6 +138,7 @@ class SessionProgressController extends Controller
                 'added_by' => $recording->addedBy?->only(['id', 'name']),
             ])->values(),
             'canManage' => $canManage,
+            'canEditAttendance' => $canEditAttendance,
         ]);
     }
 

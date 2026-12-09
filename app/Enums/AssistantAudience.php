@@ -26,4 +26,14 @@ enum AssistantAudience: string
     {
         return array_column(self::cases(), 'value');
     }
+
+    /**
+     * Audiences used by the signed-in portal assistant (excludes public-site guests).
+     *
+     * @return list<string>
+     */
+    public static function portalValues(): array
+    {
+        return array_values(array_diff(self::values(), [self::Guest->value]));
+    }
 }

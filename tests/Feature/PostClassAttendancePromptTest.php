@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\ClassSession;
 use App\Models\Course;
-use App\Models\SessionAttendance;
 use App\Models\User;
 use App\Services\SessionAttendanceTracker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,22 +15,11 @@ class PostClassAttendancePromptTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
+    public function test_teacher_attendance_prompt_stays_disabled(): void
     {
-        parent::setUp();
-
-        // Existing prompt tests exercise the feature when re-enabled.
         config(['nmf.attendance_prompt_enabled' => true]);
-    }
 
-    public function test_attendance_prompt_is_hidden_when_disabled_by_config(): void
-    {
-        config(['nmf.attendance_prompt_enabled' => false]);
-
-        [$teacher, , , $session] = $this->teacherWithEndedClass(
-            startsAt: now()->subMinutes(30),
-            endsAt: now()->addMinutes(30),
-        );
+        [$teacher, , , $session] = $this->teacherWithEndedClass();
 
         $this->actingAs($teacher)
             ->get('/dashboard')
@@ -42,100 +30,28 @@ class PostClassAttendancePromptTest extends TestCase
 
         $this->assertDatabaseMissing('session_attendances', [
             'class_session_id' => $session->id,
+            'marked_by' => $teacher->id,
         ]);
     }
 
-    public function test_teacher_sees_pending_attendance_prompt_for_ended_unmarked_class(): void
-    {
-        [$teacher, $present, $absent, $session] = $this->teacherWithEndedClass();
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession.id', $session->id)
-                ->has('pendingAttendanceSession.students', 2)
-                ->where('attendancePromptCheckAt', null));
-    }
-
-    public function test_attendance_prompt_prefills_absent_for_students_who_did_not_join(): void
+    public function test_auto_absent_still_runs_for_teachers_without_prompt(): void
     {
         [$teacher, $joinedStudent, $missedStudent, $session] = $this->teacherWithEndedClass();
 
         app(SessionAttendanceTracker::class)->recordStudentMeetJoin($session, $joinedStudent);
+        app(SessionAttendanceTracker::class)->markMissedForSession($session);
 
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession.id', $session->id)
-                ->where('pendingAttendanceSession.students.0.id', $joinedStudent->id)
-                ->where('pendingAttendanceSession.students.0.suggested_status', 'present')
-                ->where('pendingAttendanceSession.students.0.joined', true)
-                ->where('pendingAttendanceSession.students.1.id', $missedStudent->id)
-                ->where('pendingAttendanceSession.students.1.suggested_status', 'absent')
-                ->where('pendingAttendanceSession.students.1.joined', false));
+        $this->assertDatabaseHas('session_attendances', [
+            'class_session_id' => $session->id,
+            'student_id' => $joinedStudent->id,
+            'status' => 'present',
+        ]);
 
         $this->assertDatabaseHas('session_attendances', [
             'class_session_id' => $session->id,
             'student_id' => $missedStudent->id,
             'status' => 'absent',
         ]);
-    }
-
-    public function test_join_tracking_alone_does_not_hide_teacher_attendance_prompt(): void
-    {
-        [$teacher, $joinedStudent, , $session] = $this->teacherWithEndedClass();
-
-        app(SessionAttendanceTracker::class)->recordStudentMeetJoin($session, $joinedStudent);
-
-        $this->assertTrue(
-            SessionAttendance::query()->where('class_session_id', $session->id)->exists(),
-        );
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession.id', $session->id));
-    }
-
-    public function test_teacher_gets_attendance_prompt_check_at_for_live_unmarked_class(): void
-    {
-        [$teacher, , , $session] = $this->teacherWithEndedClass(
-            startsAt: now()->subMinutes(30),
-            endsAt: now()->addMinutes(30),
-        );
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession', null)
-                ->where('attendancePromptCheckAt', $session->fresh()->ends_at->toIso8601String()));
-    }
-
-    public function test_attendance_prompt_check_at_is_null_when_no_live_class(): void
-    {
-        [$teacher] = $this->teacherWithEndedClass(
-            startsAt: now()->subHours(28),
-            endsAt: now()->subHours(26),
-        );
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession', null)
-                ->where('attendancePromptCheckAt', null));
-    }
-
-    public function test_teacher_does_not_see_prompt_for_classes_older_than_24_hours(): void
-    {
-        [$teacher, $present, $absent] = $this->teacherWithEndedClass(
-            startsAt: now()->subHours(28),
-            endsAt: now()->subHours(26),
-        );
 
         $this->actingAs($teacher)
             ->get('/dashboard')
@@ -144,52 +60,12 @@ class PostClassAttendancePromptTest extends TestCase
                 ->where('pendingAttendanceSession', null));
     }
 
-    public function test_teacher_sees_most_recent_ended_class_when_multiple_pending(): void
+    public function test_admin_saving_attendance_completes_session_and_only_absent_gets_missed_alert(): void
     {
-        [$teacher, $present, $absent, $older] = $this->teacherWithEndedClass(
-            startsAt: now()->subHours(5),
-            endsAt: now()->subHours(4),
-            title: 'Older today class',
-        );
+        $admin = User::factory()->admin()->create();
+        [, $present, $absent, $session] = $this->teacherWithEndedClass();
 
-        $newer = ClassSession::query()->create([
-            'course_id' => $older->course_id,
-            'teacher_id' => $teacher->id,
-            'title' => 'Newer today class',
-            'starts_at' => now()->subHours(2),
-            'ends_at' => now()->subHour(),
-            'meet_link' => 'https://meet.google.com/newer',
-            'status' => 'scheduled',
-            'session_kind' => 'proper',
-        ]);
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession.id', $newer->id));
-    }
-
-    public function test_dismiss_hides_prompt_for_rest_of_login_session(): void
-    {
-        [$teacher, , , $session] = $this->teacherWithEndedClass();
-
-        $this->actingAs($teacher)
-            ->post("/progress/{$session->id}/attendance-prompt/dismiss")
-            ->assertRedirect();
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession', null));
-    }
-
-    public function test_saving_attendance_completes_session_and_only_absent_gets_missed_alert(): void
-    {
-        [$teacher, $present, $absent, $session] = $this->teacherWithEndedClass();
-
-        $this->actingAs($teacher)
+        $this->actingAs($admin)
             ->post("/progress/{$session->id}/attendance", [
                 'attendances' => [
                     ['student_id' => $present->id, 'status' => 'present'],
@@ -207,19 +83,15 @@ class PostClassAttendancePromptTest extends TestCase
             'class_session_id' => $session->id,
             'student_id' => $present->id,
             'status' => 'present',
+            'marked_by' => $admin->id,
         ]);
 
         $this->assertDatabaseHas('session_attendances', [
             'class_session_id' => $session->id,
             'student_id' => $absent->id,
             'status' => 'absent',
+            'marked_by' => $admin->id,
         ]);
-
-        $this->actingAs($teacher)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('pendingAttendanceSession', null));
 
         $this->actingAs($absent)
             ->get('/notifications')

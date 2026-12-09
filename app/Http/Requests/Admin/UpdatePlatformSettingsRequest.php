@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -37,8 +38,8 @@ class UpdatePlatformSettingsRequest extends FormRequest
             'whatsapp_default_message' => ['nullable', 'string', 'max:500'],
             'meet_join_early_minutes' => ['required', 'integer', 'min:1', 'max:10'],
             'assistant_enabled' => ['sometimes', 'boolean'],
-            'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
-            'favicon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,ico', 'max:512'],
+            'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:'.UploadLimits::logoMaxKb()],
+            'favicon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,ico', 'max:'.UploadLimits::faviconMaxKb()],
             'remove_logo' => ['sometimes', 'boolean'],
             'remove_favicon' => ['sometimes', 'boolean'],
         ];

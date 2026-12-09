@@ -6,16 +6,20 @@ import DynamicCustomFields from '../../Components/DynamicCustomFields';
 import ExportToolbar from '../../Components/ExportToolbar';
 import PasswordInput from '../../Components/PasswordInput';
 import TeacherAvailabilityPicker from '../../Components/registration/TeacherAvailabilityPicker';
+import ListFilters from '../../Components/ListFilters';
 import {
     Badge,
     buttonClass,
+    EmptyState,
     Field,
     inputClass,
     PageHeader,
     Panel,
+    PanelHeader,
     RowAction,
     RowActions,
     secondaryButtonClass,
+    selectClass,
 } from '../../Components/ui';
 import { confirmDialog } from '../../lib/confirmDialog';
 import { focusFirstFieldError } from '../../lib/focusFirstFieldError';
@@ -71,6 +75,7 @@ export default function Users({
     const [editAvailability, setEditAvailability] = useState([]);
     const [teacherProfile, setTeacherProfile] = useState(emptyTeacherProfile);
     const [createRole, setCreateRole] = useState('student');
+    const [query, setQuery] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
     const [activeFilter, setActiveFilter] = useState('');
 
@@ -86,13 +91,17 @@ export default function Users({
         setCreateOpen(false);
     };
 
+    const filtersActive = Boolean(query.trim() || roleFilter || activeFilter);
+
     const filteredUsers = useMemo(() => {
+        const needle = query.trim().toLowerCase();
+
         return users.filter((user) => {
             if (roleFilter && user.role !== roleFilter) {
                 return false;
             }
 
-            if (activeFilter === '1' && ! user.is_active) {
+            if (activeFilter === '1' && !user.is_active) {
                 return false;
             }
 
@@ -100,9 +109,21 @@ export default function Users({
                 return false;
             }
 
-            return true;
+            if (!needle) {
+                return true;
+            }
+
+            const haystack = `${user.name || ''} ${user.email || ''}`.toLowerCase();
+
+            return haystack.includes(needle);
         });
-    }, [users, roleFilter, activeFilter]);
+    }, [users, query, roleFilter, activeFilter]);
+
+    const clearFilters = () => {
+        setQuery('');
+        setRoleFilter('');
+        setActiveFilter('');
+    };
 
     const createFields = useMemo(() => {
         if (createRole === 'admin') {
@@ -200,83 +221,109 @@ export default function Users({
             />
 
             <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-12 2xl:gap-8">
-                <div className={`min-w-0 ${editing ? '2xl:col-span-8' : '2xl:col-span-9'}`}>
+                <div className={`min-w-0 ${editing ? '2xl:col-span-8' : '2xl:col-span-9'}`} data-tour="accounts-list">
                     <Panel>
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                            <div>
-                                <h2 className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">User directory</h2>
-                                <p className="mt-0.5 text-sm text-slate-500">Teachers, students, and staff with portal access</p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <select
-                                    className={`${inputClass} !w-auto !py-1.5 text-xs`}
-                                    value={roleFilter}
-                                    onChange={(event) => setRoleFilter(event.target.value)}
-                                >
-                                    <option value="">All roles</option>
-                                    <option value="teacher">Teacher</option>
-                                    <option value="student">Student</option>
-                                    <option value="admin">Support Staff</option>
-                                </select>
-                                <select
-                                    className={`${inputClass} !w-auto !py-1.5 text-xs`}
-                                    value={activeFilter}
-                                    onChange={(event) => setActiveFilter(event.target.value)}
-                                >
-                                    <option value="">Active + inactive</option>
-                                    <option value="1">Active only</option>
-                                    <option value="0">Inactive only</option>
-                                </select>
-                                <ExportToolbar
-                                    resource="users"
-                                    filters={{ role: roleFilter, is_active: activeFilter }}
-                                />
-                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">
-                                    {filteredUsers.length}
-                                </span>
-                            </div>
-                        </div>
+                        <PanelHeader
+                            title="User directory"
+                            description="Teachers, students, and staff with portal access"
+                            action={
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="rounded-full bg-slate-100/90 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600 ring-1 ring-slate-200/70">
+                                        {filtersActive ? `${filteredUsers.length} / ${users.length}` : users.length}
+                                    </span>
+                                    <ExportToolbar
+                                        resource="users"
+                                        filters={{ role: roleFilter, is_active: activeFilter }}
+                                    />
+                                </div>
+                            }
+                        />
 
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full text-left text-sm">
-                                <thead className="border-b border-slate-200 bg-slate-50/75 text-xs font-bold uppercase tracking-wider text-slate-500">
-                                    <tr>
-                                        <th className="px-3 py-2.5">Name</th>
-                                        <th className="px-3 py-2.5">Email</th>
-                                        <th className="px-3 py-2.5">Role</th>
-                                        <th className="px-3 py-2.5">Status</th>
-                                        <th className="px-3 py-2.5 text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
+                        <ListFilters columns={3}>
+                            <input
+                                className={`${inputClass} min-w-0 @md:col-span-2 @2xl:col-span-1`}
+                                type="search"
+                                placeholder="Search name or email…"
+                                value={query}
+                                onChange={(event) => setQuery(event.target.value)}
+                                aria-label="Search accounts"
+                            />
+                            <select
+                                className={`${selectClass} min-w-0 text-sm`}
+                                value={roleFilter}
+                                onChange={(event) => setRoleFilter(event.target.value)}
+                                aria-label="Filter by role"
+                            >
+                                <option value="">All roles</option>
+                                <option value="teacher">Teacher</option>
+                                <option value="student">Student</option>
+                                {canManageStaff ? <option value="admin">Support Staff</option> : null}
+                            </select>
+                            <select
+                                className={`${selectClass} min-w-0 text-sm`}
+                                value={activeFilter}
+                                onChange={(event) => setActiveFilter(event.target.value)}
+                                aria-label="Filter by status"
+                            >
+                                <option value="">Active + inactive</option>
+                                <option value="1">Active only</option>
+                                <option value="0">Inactive only</option>
+                            </select>
+                        </ListFilters>
+
+                        {filtersActive ? (
+                            <div className="mb-4">
+                                <button type="button" className={secondaryButtonClass} onClick={clearFilters}>
+                                    Clear filters
+                                </button>
+                            </div>
+                        ) : null}
+
+                        {users.length === 0 ? (
+                            <EmptyState
+                                title="No accounts yet"
+                                description="Use Add account to create the first teacher or student login."
+                            />
+                        ) : filteredUsers.length === 0 ? (
+                            <EmptyState
+                                title="No accounts match these filters"
+                                description="Try another name, email, role, or status."
+                            />
+                        ) : (
+                            <>
+                                <ul className="space-y-3 md:hidden">
                                     {filteredUsers.map((user) => {
                                         const badge = roleBadge(user);
 
                                         return (
-                                            <tr
+                                            <li
                                                 key={user.id}
-                                                className={`transition hover:bg-slate-50/70 ${
-                                                    editing?.id === user.id ? 'bg-sky-50/80' : ''
+                                                className={`rounded-xl border border-slate-200 p-4 ${
+                                                    editing?.id === user.id ? 'border-sky-300 bg-sky-50/80' : ''
                                                 }`}
                                             >
-                                                <td className="px-3 py-3 font-semibold text-slate-900">{user.name}</td>
-                                                <td className="px-3 py-3 font-mono text-xs text-slate-600 sm:text-sm">{user.email}</td>
-                                                <td className="px-3 py-3">
-                                                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                                                </td>
-                                                <td className="px-3 py-3">
-                                                    <Badge variant={user.is_active ? 'emerald' : 'slate'}>
-                                                        <span
-                                                            className={`h-1.5 w-1.5 rounded-full ${
-                                                                user.is_active ? 'bg-emerald-500' : 'bg-slate-400'
-                                                            }`}
-                                                        />
-                                                        {user.is_active ? 'Active' : 'Deactivated'}
-                                                    </Badge>
-                                                </td>
-                                                <td className="px-3 py-3 text-right">
-                                                    <RowActions align="end">
-                                                        {user.can_edit && (
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="font-semibold text-slate-900">{user.name}</div>
+                                                        <div className="mt-0.5 break-all font-mono text-xs text-slate-500">
+                                                            {user.email}
+                                                        </div>
+                                                        <div className="mt-3 flex flex-wrap gap-2">
+                                                            <Badge variant={badge.variant}>{badge.label}</Badge>
+                                                            <Badge variant={user.is_active ? 'emerald' : 'slate'}>
+                                                                <span
+                                                                    className={`h-1.5 w-1.5 rounded-full ${
+                                                                        user.is_active
+                                                                            ? 'bg-emerald-500'
+                                                                            : 'bg-slate-400'
+                                                                    }`}
+                                                                />
+                                                                {user.is_active ? 'Active' : 'Deactivated'}
+                                                            </Badge>
+                                                        </div>
+                                                    </div>
+                                                    <RowActions className="shrink-0 flex-col items-stretch">
+                                                        {user.can_edit ? (
                                                             <RowAction
                                                                 tone="sky"
                                                                 active={editing?.id === user.id}
@@ -284,20 +331,96 @@ export default function Users({
                                                             >
                                                                 {editing?.id === user.id ? 'Editing' : 'Edit'}
                                                             </RowAction>
-                                                        )}
-                                                        {user.can_delete && (
-                                                            <RowAction tone="danger" onClick={() => deleteAccount(user)}>
+                                                        ) : null}
+                                                        {user.can_delete ? (
+                                                            <RowAction
+                                                                tone="danger"
+                                                                onClick={() => deleteAccount(user)}
+                                                            >
                                                                 Delete
                                                             </RowAction>
-                                                        )}
+                                                        ) : null}
                                                     </RowActions>
-                                                </td>
-                                            </tr>
+                                                </div>
+                                            </li>
                                         );
                                     })}
-                                </tbody>
-                            </table>
-                        </div>
+                                </ul>
+
+                                <div className="hidden overflow-x-auto md:block">
+                                    <table className="min-w-full text-left text-sm">
+                                        <thead className="border-b border-slate-200 bg-slate-50/75 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                            <tr>
+                                                <th className="px-3 py-2.5">Name</th>
+                                                <th className="px-3 py-2.5">Email</th>
+                                                <th className="px-3 py-2.5">Role</th>
+                                                <th className="px-3 py-2.5">Status</th>
+                                                <th className="px-3 py-2.5 text-right">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {filteredUsers.map((user) => {
+                                                const badge = roleBadge(user);
+
+                                                return (
+                                                    <tr
+                                                        key={user.id}
+                                                        className={`transition hover:bg-slate-50/70 ${
+                                                            editing?.id === user.id ? 'bg-sky-50/80' : ''
+                                                        }`}
+                                                    >
+                                                        <td className="px-3 py-3 font-semibold text-slate-900">
+                                                            {user.name}
+                                                        </td>
+                                                        <td className="px-3 py-3 font-mono text-xs text-slate-600 sm:text-sm">
+                                                            {user.email}
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            <Badge variant={badge.variant}>{badge.label}</Badge>
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            <Badge variant={user.is_active ? 'emerald' : 'slate'}>
+                                                                <span
+                                                                    className={`h-1.5 w-1.5 rounded-full ${
+                                                                        user.is_active
+                                                                            ? 'bg-emerald-500'
+                                                                            : 'bg-slate-400'
+                                                                    }`}
+                                                                />
+                                                                {user.is_active ? 'Active' : 'Deactivated'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td className="px-3 py-3 text-right">
+                                                            <RowActions align="end">
+                                                                {user.can_edit ? (
+                                                                    <RowAction
+                                                                        tone="sky"
+                                                                        active={editing?.id === user.id}
+                                                                        onClick={() => startEdit(user)}
+                                                                    >
+                                                                        {editing?.id === user.id
+                                                                            ? 'Editing'
+                                                                            : 'Edit'}
+                                                                    </RowAction>
+                                                                ) : null}
+                                                                {user.can_delete ? (
+                                                                    <RowAction
+                                                                        tone="danger"
+                                                                        onClick={() => deleteAccount(user)}
+                                                                    >
+                                                                        Delete
+                                                                    </RowAction>
+                                                                ) : null}
+                                                            </RowActions>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </>
+                        )}
                     </Panel>
                 </div>
 

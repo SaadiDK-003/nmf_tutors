@@ -317,6 +317,7 @@ class ClassAttendanceController extends Controller
             'starts_at' => optional($session->starts_at)?->toIso8601String(),
             'ends_at' => optional($session->ends_at)?->toIso8601String(),
             'status' => $session->status,
+            'source' => $session->source,
             'course' => $session->course ? [
                 'id' => $session->course->id,
                 'title' => $session->course->title,

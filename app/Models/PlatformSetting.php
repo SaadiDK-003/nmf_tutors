@@ -27,6 +27,7 @@ class PlatformSetting extends Model
         'whatsapp_default_message',
         'email_notifications',
         'meet_join_early_minutes',
+        'document_max_kb',
         'assistant_enabled',
     ];
 
@@ -39,6 +40,7 @@ class PlatformSetting extends Model
             'whatsapp_enabled' => 'boolean',
             'email_notifications' => 'array',
             'meet_join_early_minutes' => 'integer',
+            'document_max_kb' => 'integer',
             'assistant_enabled' => 'boolean',
         ];
     }

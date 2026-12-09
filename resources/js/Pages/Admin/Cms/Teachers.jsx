@@ -17,6 +17,7 @@ import {
 } from '../../../Components/ui';
 import { confirmDialog } from '../../../lib/confirmDialog';
 import { focusFirstFieldError } from '../../../lib/focusFirstFieldError';
+import { imageUploadHint } from '../../../lib/uploadHints';
 
 const blank = {
     name: '',
@@ -56,6 +57,7 @@ function putTeacher(item, patch, options = {}) {
 }
 
 export default function Teachers({ teachers = [] }) {
+    const { uploadLimits } = usePage().props;
     const { flash } = usePage().props;
     const [editing, setEditing] = useState(null);
     const [formOpen, setFormOpen] = useState(teachers.length === 0);
@@ -356,7 +358,7 @@ export default function Teachers({ teachers = [] }) {
                                                 accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
                                                 required={!editing}
                                             />
-                                            <p className="mt-1 text-xs text-slate-500">JPG, PNG, or WebP. Max 5MB.</p>
+                                            <p className="mt-1 text-xs text-slate-500">{imageUploadHint(uploadLimits)}</p>
                                         </Field>
 
                                         {editing ? (

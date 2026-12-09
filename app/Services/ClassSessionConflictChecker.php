@@ -64,6 +64,29 @@ class ClassSessionConflictChecker
     }
 
     /**
+     * First non-cancelled class for this course on the same calendar day (app timezone).
+     * Used to stop accidental duplicate makeups that look like a second live class.
+     */
+    public function sameDayCourseSession(
+        int $courseId,
+        Carbon $startsAt,
+        ?int $ignoreSessionId = null,
+    ): ?ClassSession {
+        $tz = config('app.timezone');
+        $day = $startsAt->copy()->timezone($tz)->toDateString();
+        $from = Carbon::parse($day, $tz)->startOfDay();
+        $to = Carbon::parse($day, $tz)->endOfDay();
+
+        return ClassSession::query()
+            ->where('course_id', $courseId)
+            ->where('status', '!=', 'cancelled')
+            ->whereBetween('starts_at', [$from, $to])
+            ->when($ignoreSessionId, fn ($q) => $q->whereKeyNot($ignoreSessionId))
+            ->orderBy('starts_at')
+            ->first();
+    }
+
+    /**
      * @return Builder<ClassSession>
      */
     protected function overlappingQuery(Carbon $startsAt, Carbon $endsAt, ?int $ignoreSessionId)

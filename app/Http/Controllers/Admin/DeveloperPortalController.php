@@ -70,6 +70,7 @@ class DeveloperPortalController extends Controller
                 'whatsapp_hover_text',
                 'whatsapp_default_message',
                 'meet_join_early_minutes',
+                'document_max_kb',
                 'assistant_enabled',
                 'remove_logo',
                 'remove_favicon',

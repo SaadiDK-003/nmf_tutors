@@ -46,7 +46,7 @@ export default function Page() {
                 <h1 className="font-display text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">{cmsPage.title}</h1>
                 {cmsPage.excerpt && <p className="mt-4 text-lg text-slate-500">{cmsPage.excerpt}</p>}
                 <div
-                    className="prose-nmf mt-10 space-y-4 text-[15px] leading-7 text-slate-700 [&_a]:text-sky-700 [&_li]:ml-5 [&_ol]:list-decimal [&_strong]:text-slate-900 [&_ul]:list-disc"
+                    className="prose-nmf mt-10 space-y-4 text-[15px] leading-7 text-slate-700 [&_a]:text-sky-700 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-slate-900 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:tracking-tight [&_h3]:text-slate-900 [&_li]:ml-5 [&_ol]:list-decimal [&_strong]:text-slate-900 [&_ul]:list-disc"
                     dangerouslySetInnerHTML={{ __html: cmsPage.body || '' }}
                 />
             </article>

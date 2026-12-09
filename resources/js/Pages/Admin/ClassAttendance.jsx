@@ -339,6 +339,9 @@ export default function ClassAttendance({
                                                 {sessionHeading(session)}
                                             </div>
                                             {live ? <LiveNowBadge /> : null}
+                                            {session.source === 'manual' ? (
+                                                <Badge variant="slate">Makeup / one-off</Badge>
+                                            ) : null}
                                         </div>
                                         <div className="mt-1 text-sm text-slate-500">
                                             Class starts at {formatWhen(session.starts_at)}

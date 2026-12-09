@@ -1,5 +1,7 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import DynamicCustomFields from './DynamicCustomFields';
+import { cvUploadHint, imageUploadHint } from '../lib/uploadHints';
 import OptionMultiSelect from './registration/OptionMultiSelect';
 import OptionSearchSelect from './registration/OptionSearchSelect';
 import PaymentArrangementFields from './registration/PaymentArrangementFields';
@@ -42,6 +44,7 @@ export default function RegistrationFormFields({
     },
     onAgreementsChange,
 }) {
+    const { uploadLimits } = usePage().props;
     const systemFields = fields.filter((field) => field.source === 'system');
     const customFields = fields.filter((field) => field.source === 'custom');
 
@@ -468,6 +471,7 @@ export default function RegistrationFormFields({
                                 accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                                 required={required}
                             />
+                            <p className="mt-1 text-xs text-slate-500">{cvUploadHint(uploadLimits)}</p>
                         </Field>
                     );
                 }
@@ -482,6 +486,7 @@ export default function RegistrationFormFields({
                                 accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                                 required={required}
                             />
+                            <p className="mt-1 text-xs text-slate-500">{imageUploadHint(uploadLimits)}</p>
                         </Field>
                     );
                 }

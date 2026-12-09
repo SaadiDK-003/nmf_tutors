@@ -8,6 +8,7 @@ use App\Models\CustomField;
 use App\Models\CustomFieldValue;
 use App\Models\User;
 use App\Support\PrivateFileStorage;
+use App\Support\UploadLimits;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -171,7 +172,7 @@ class CustomFieldService
                     'string',
                     Rule::in($field->options ?? []),
                 ],
-                CustomFieldType::File => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:5120'],
+                CustomFieldType::File => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:'.UploadLimits::documentMaxKb()],
             });
 
             $rules[$key] = $fieldRules;

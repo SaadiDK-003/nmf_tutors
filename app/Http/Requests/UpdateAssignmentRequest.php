@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\ClassSession;
 use App\Models\Course;
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -36,7 +37,7 @@ class UpdateAssignmentRequest extends FormRequest
             'student_ids.*' => ['integer', Rule::exists('users', 'id')->where('role', 'student')],
             'due_at' => ['required', 'date'],
             'status' => ['required', Rule::in(['draft', 'published', 'closed'])],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,webp', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,jpg,jpeg,png,webp', 'max:'.UploadLimits::documentMaxKb()],
         ];
     }
 

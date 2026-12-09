@@ -20,6 +20,16 @@ class AssistantArticleSeeder extends Seeder
                 ]
             );
         }
+
+        // Public/guest marketing docs are not used by the signed-in portal assistant.
+        AssistantArticle::query()
+            ->whereIn('slug', [
+                'student-registration',
+                'teacher-registration',
+                'finding-teachers',
+                'booking-demo-or-contact',
+            ])
+            ->delete();
     }
 
     /**
@@ -43,53 +53,6 @@ Teacher sidebar: Dashboard; Teaching (Timetable, Availability, Assignments, Prog
 Admin sidebar covers people, courses, scheduling, branding settings, and system tools.
 
 If you cannot sign in, use Forgot password on the login page, or contact support from the public Contact page.
-TXT,
-            ],
-            [
-                'title' => 'Student registration',
-                'slug' => 'student-registration',
-                'category' => 'registration',
-                'audience' => AssistantAudience::Guest->value,
-                'body' => <<<'TXT'
-Guests can apply as a student from Student registration (/register/student) when growth features are enabled.
-
-Complete the registration form with your details and submit the application.
-An admin reviews student applications. When approved, you receive account access details by email and can sign in to the student portal.
-TXT,
-            ],
-            [
-                'title' => 'Teacher registration',
-                'slug' => 'teacher-registration',
-                'category' => 'registration',
-                'audience' => AssistantAudience::Guest->value,
-                'body' => <<<'TXT'
-Guests can apply as a teacher from Teacher registration (/register/teacher) when growth features are enabled.
-
-Submit the teacher application form, including profile details and agreements where required.
-Admins review teacher applications. After approval, you receive login details and can open the teacher portal Dashboard, Teaching → Timetable, and Teaching → Availability.
-TXT,
-            ],
-            [
-                'title' => 'Finding teachers on the website',
-                'slug' => 'finding-teachers',
-                'category' => 'public-site',
-                'audience' => AssistantAudience::Guest->value,
-                'body' => <<<'TXT'
-On the public website, open Teachers from the navigation to browse home teachers showcased by the school.
-
-For enrollment or demo requests, use Contact or the registration flows. Public tutor discovery listing may redirect to home depending on current portal configuration.
-TXT,
-            ],
-            [
-                'title' => 'Booking a demo or contacting support',
-                'slug' => 'booking-demo-or-contact',
-                'category' => 'public-site',
-                'audience' => AssistantAudience::Guest->value,
-                'body' => <<<'TXT'
-Use the public Contact page to send a message to the school.
-
-If the WhatsApp widget is enabled in platform settings, a floating WhatsApp button appears on public pages so you can chat using the configured school number.
-Do not invent phone numbers; only use the WhatsApp button or contact details shown on the site.
 TXT,
             ],
             [
@@ -204,7 +167,7 @@ Attendance is tracked from portal Join Meet clicks. Teachers and students should
 
 When a class ends, anyone who never joined from the portal is marked missed automatically. No attendance popup is required.
 
-To correct a mark or add lesson notes, open Teaching → Progress, then open that class session.
+Teachers can open Teaching → Progress to add lesson notes. Only admins can change attendance marks.
 TXT,
             ],
             [

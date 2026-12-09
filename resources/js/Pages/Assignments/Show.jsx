@@ -1,7 +1,8 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import { focusFirstFieldError } from '../../lib/focusFirstFieldError';
+import { documentUploadHint } from '../../lib/uploadHints';
 import {
     Badge,
     EmptyState,
@@ -29,6 +30,7 @@ function statusBadgeVariant(status) {
 }
 
 export default function Show({ assignment, submissions = [], mySubmission = null }) {
+    const { uploadLimits } = usePage().props;
     const [feedbackDrafts, setFeedbackDrafts] = useState({});
     const stillNeedsFirstSubmit = assignment.can_submit && !mySubmission;
     const showDeadlineAlarm = Boolean(assignment.is_overdue);
@@ -158,6 +160,7 @@ export default function Show({ assignment, submissions = [], mySubmission = null
                                         </Field>
                                         <Field label="File (optional)" error={errors.file}>
                                             <input className={inputClass} type="file" name="file" />
+                                            <p className="mt-1 text-xs text-slate-500">{documentUploadHint(uploadLimits)}</p>
                                         </Field>
                                         <button className={buttonClass} disabled={processing}>
                                             {processing ? 'Saving…' : mySubmission ? 'Update submission' : 'Submit'}

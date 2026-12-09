@@ -61,7 +61,9 @@ trait ValidatesClassSessionSchedule
             return;
         }
 
-        $messages = app(ClassSessionConflictChecker::class)->conflictMessages(
+        $checker = app(ClassSessionConflictChecker::class);
+
+        $messages = $checker->conflictMessages(
             teacherId: $teacherId,
             startsAt: $startsAt,
             endsAt: $endsAt,
@@ -71,6 +73,24 @@ trait ValidatesClassSessionSchedule
 
         foreach ($messages as $message) {
             $validator->errors()->add('starts_at', $message);
+        }
+
+        // Creating a makeup: block same course + same calendar day unless explicitly confirmed.
+        if ($existing === null && ! $this->boolean('confirm_same_day_makeup')) {
+            $sameDay = $checker->sameDayCourseSession($courseId, $startsAt);
+
+            if ($sameDay) {
+                $tz = config('app.timezone');
+                $when = $sameDay->starts_at?->timezone($tz)->format('g:i A');
+                $validator->errors()->add(
+                    'confirm_same_day_makeup',
+                    sprintf(
+                        'This course already has a class on that day (ID %d at %s). Cancel or edit that one, or tick “Add another class the same day” if this makeup is intentional.',
+                        $sameDay->id,
+                        $when ?? '—',
+                    ),
+                );
+            }
         }
     }
 }

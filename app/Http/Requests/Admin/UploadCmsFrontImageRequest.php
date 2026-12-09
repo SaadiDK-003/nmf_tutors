@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Support\CmsFrontPageDefaults;
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UploadCmsFrontImageRequest extends FormRequest
@@ -18,7 +19,7 @@ class UploadCmsFrontImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
+            'image' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:'.UploadLimits::cmsImageMaxKb()],
             'slot' => [
                 'required',
                 'string',

@@ -1,6 +1,7 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
+import { resourceUploadHint } from '../../lib/uploadHints';
 import {
     Badge,
     EmptyState,
@@ -41,6 +42,7 @@ export default function Resources({
     const [visibility, setVisibility] = useState('course');
     const [query, setQuery] = useState('');
     const [filterCourseId, setFilterCourseId] = useState('');
+    const { uploadLimits } = usePage().props;
     const [filterType, setFilterType] = useState('');
 
     const startCreate = () => {
@@ -284,6 +286,7 @@ export default function Resources({
                                 </div>
                                 <Field label={editing ? 'Replace file (optional)' : 'File'} error={errors.file}>
                                     <input className={inputClass} type="file" name="file" required={!editing} />
+                                    <p className="mt-1 text-xs text-slate-500">{resourceUploadHint(uploadLimits)}</p>
                                 </Field>
                                 <Field label="Status" error={errors.is_published}>
                                     <label className="flex h-[2.875rem] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700">
